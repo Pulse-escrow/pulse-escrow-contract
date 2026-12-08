@@ -104,7 +104,7 @@ Open work is tracked in [Issues](https://github.com/Pulse-escrow/pulse-escrow-co
 
 ## Contributing
 
-Pick an issue, comment that you are on it, and open a PR. Run `cargo test` and `cargo fmt` before you push. See the [contributing guide](https://github.com/Pulse-escrow/pulse-escrow-docs/blob/main/pulse/CONTRIBUTING.md).
+Pick an issue, comment that you are on it, and open a PR. Run `cargo test` and `cargo fmt` before you push. See the [contributing guide](https://github.com/Pulse-escrow/pulse-escrow-docs/blob/main/CONTRIBUTING-PULSE.md).
 
 ## License
 
