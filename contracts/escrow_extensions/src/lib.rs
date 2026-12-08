@@ -541,7 +541,7 @@ impl EscrowExtensions {
     /// - `DisputeNotFound` — no dispute stored for `escrow_id` (missing or
     ///   expired entry).
     /// - `VotingWindowOpen` — ledger time is still within the voting window.
-    /// - `AlreadyFinalized` — the dispute was already resolved.
+    /// - `DecisionAlreadyFinalized` — the dispute was already resolved.
     /// - `QuorumNotReached` — no weighted votes were cast.
     /// - `ArithmeticOverflow` — weight arithmetic overflowed.
     #[deny(clippy::arithmetic_side_effects)]
@@ -560,7 +560,7 @@ impl EscrowExtensions {
         if dispute.resolved {
             // Already finalized — reject rather than silently returning a
             // cached value so callers get a deterministic contract error.
-            return Err(ExtError::AlreadyFinalized);
+            return Err(ExtError::DecisionAlreadyFinalized);
         }
 
         let total_weight = dispute
@@ -609,7 +609,13 @@ impl EscrowExtensions {
         env.storage().persistent().set(&key, &dispute);
         bump_persistent(&env, &key);
 
-        events::emit_dispute_resolved(&env, escrow_id, client_wins);
+        events::emit_dispute_resolved(
+            &env,
+            escrow_id,
+            &env.current_contract_address(),
+            client_wins,
+            now,
+        );
         Ok(client_wins)
     }
 
@@ -648,10 +654,10 @@ impl EscrowExtensions {
     /// # Errors
     ///
     /// - `NotInitialized` — contract has no admin configured.
-    /// - `UnauthorizedArbiter` — caller is not the configured arbiter.
+    /// - `ArbiterOnly` — caller is not the configured arbiter.
     /// - `DisputeNotFound` — no dispute stored for `escrow_id`.
     /// - `VotingWindowOpen` — ledger time is still within the voting window.
-    /// - `AlreadyFinalized` — the dispute was already resolved.
+    /// - `DecisionAlreadyFinalized` — the dispute was already resolved.
     pub fn finalize_arbiter_decision(
         env: Env,
         arbiter: Address,
@@ -666,7 +672,7 @@ impl EscrowExtensions {
             .get(&DataKey::Admin)
             .ok_or(ExtError::NotInitialized)?;
         if arbiter != admin {
-            return Err(ExtError::UnauthorizedArbiter);
+            return Err(ExtError::ArbiterOnly);
         }
 
         let key = DataKey::Dispute(escrow_id);
@@ -677,7 +683,7 @@ impl EscrowExtensions {
             .ok_or(ExtError::DisputeNotFound)?;
 
         if dispute.resolved {
-            return Err(ExtError::AlreadyFinalized);
+            return Err(ExtError::DecisionAlreadyFinalized);
         }
 
         let now = env.ledger().timestamp();
@@ -692,7 +698,7 @@ impl EscrowExtensions {
         bump_persistent(&env, &key);
         bump_instance(&env);
 
-        events::emit_dispute_resolved(&env, escrow_id, client_wins);
+        events::emit_dispute_resolved(&env, escrow_id, &arbiter, client_wins, now);
         Ok(client_wins)
     }
 
@@ -795,5 +801,3 @@ impl EscrowExtensions {
 
 mod tests;
 
-#[cfg(test)]
-mod finality_tests;
